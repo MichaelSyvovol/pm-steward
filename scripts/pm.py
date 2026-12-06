@@ -2,11 +2,12 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from pmlib import filing, privacy  # noqa: E402
+from pmlib import config, filing, gh, privacy, setup, status  # noqa: E402
 from pmlib.config import ConfigError  # noqa: E402
 from pmlib.gh import GhError  # noqa: E402
 from pmlib.status import StatusError  # noqa: E402
@@ -29,9 +30,22 @@ def _check_private(args):
     return 0 if ok else 1
 
 
-def _not_implemented(args):
-    print("not implemented", file=sys.stderr)
-    return 2
+def _setup(args):
+    repo = args.repo or gh.run_json(["repo", "view", "--json", "nameWithOwner"])["nameWithOwner"]
+    d = config.defaults(repo, repo.split("/")[0], 1, [])
+    areas = [a.strip() for a in args.areas.split(",") if a.strip()]
+    lines = setup.run(
+        root=repo_root(), repo=repo, areas=areas, project=args.project, title=args.title,
+        security_dir=args.security_dir or d["security_dir"], backlog=args.backlog or d["backlog_file"],
+        partner=args.partner or d["brainstorm_partner"], backfill_size=args.backfill_size,
+        dry_run=args.dry_run, snapshot_dir=Path(tempfile.gettempdir()))
+    print("\n".join(lines))
+    return 0
+
+
+def _restore_status(args):
+    print(f"restored {status.restore(args.snapshot)}")
+    return 0
 
 
 def _file(args):
@@ -71,7 +85,7 @@ def build_parser():
     p.add_argument("--partner")
     p.add_argument("--backfill-size", action="store_true")
     p.add_argument("--dry-run", action="store_true")
-    p.set_defaults(func=_not_implemented)
+    p.set_defaults(func=_setup)
 
     p = sub.add_parser("file")
     p.add_argument("issues_json")
@@ -91,7 +105,7 @@ def build_parser():
 
     p = sub.add_parser("restore-status")
     p.add_argument("snapshot")
-    p.set_defaults(func=_not_implemented)
+    p.set_defaults(func=_restore_status)
 
     p = sub.add_parser("check-private")
     p.add_argument("path")

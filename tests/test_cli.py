@@ -21,9 +21,21 @@ def test_parser_registers_all_subcommands():
         "setup", "file", "move", "add-source", "restore-status", "check-private"}
 
 
-def test_unimplemented_returns_2(capsys):
-    assert pm.main(["restore-status", "snap.json"]) == 2
-    assert "not implemented" in capsys.readouterr().err
+def test_restore_status_prints_count(monkeypatch, capsys):
+    monkeypatch.setattr(pm.status, "restore", lambda snap: 3)
+    assert pm.main(["restore-status", "snap.json"]) == 0
+    assert capsys.readouterr().out == "restored 3\n"
+
+
+def test_setup_maps_args_to_run(monkeypatch, capsys, tmp_path):
+    got = {}
+    monkeypatch.setattr(pm, "repo_root", lambda: tmp_path)
+    monkeypatch.setattr(pm.setup, "run", lambda **kw: got.update(kw) or ["done"])
+    assert pm.main(["setup", "--repo", "octo-owner/demo", "--areas", "a, b,", "--dry-run"]) == 0
+    assert got["areas"] == ["a", "b"] and got["dry_run"] is True and got["project"] is None
+    assert got["security_dir"] == "docs/security" and got["backlog"] == "docs/backlog.md"
+    assert got["partner"] == "codex" and got["root"] == tmp_path
+    assert capsys.readouterr().out == "done\n"
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
