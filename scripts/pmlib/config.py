@@ -4,7 +4,7 @@ from pathlib import Path
 
 PATH = Path(".github/pm-steward.json")
 PARTNERS = ("codex", "agy", "none")
-AREA_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+AREA_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
 class ConfigError(ValueError):
@@ -34,7 +34,7 @@ def _relative(p):
 def validate(cfg):
     errs = []
     repo = cfg.get("repo")
-    if not isinstance(repo, str) or not re.match(r"^[^/\s]+/[^/\s]+$", repo):
+    if not isinstance(repo, str) or not re.fullmatch(r"[^/\s]+/[^/\s]+", repo):
         errs.append("repo must be 'owner/name'")
     proj = cfg.get("project")
     if (
@@ -49,7 +49,7 @@ def validate(cfg):
     if (
         not isinstance(areas, list)
         or not 1 <= len(areas) <= 6
-        or not all(isinstance(a, str) and AREA_RE.match(a) for a in areas)
+        or not all(isinstance(a, str) and AREA_RE.fullmatch(a) for a in areas)
     ):
         errs.append("areas must be 1-6 items matching ^[a-z0-9][a-z0-9-]*$")
     ms = cfg.get("milestones")
@@ -67,7 +67,12 @@ def load(root):
     path = Path(root) / PATH
     if not path.exists():
         raise ConfigError(f"run setup first: {path} not found")
-    cfg = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise ConfigError(f"{path} is not valid JSON: {e}")
+    if not isinstance(cfg, dict):
+        raise ConfigError(f"{path} must hold a JSON object")
     errs = validate(cfg)
     if errs:
         raise ConfigError("; ".join(errs))
