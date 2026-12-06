@@ -1,0 +1,10 @@
+# Local-only design docs, specs, plans and research notes (owner rule)
+docs/superpowers/
+docs/specs/
+docs/plans/
+docs/research/
+# PM source material is licensed for personal use only
+sources/
+*.pdf
+__pycache__/
+.superpowers/
