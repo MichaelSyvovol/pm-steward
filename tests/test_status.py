@@ -33,7 +33,8 @@ def test_plan_adds_in_review_without_id_and_keeps_extra_blocked_last():
 
 
 class Board:
-    def __init__(self, fake, names, statuses, fail_edit=False):
+    def __init__(self, fake, names, statuses, fail_edit=None, fail_update=False):
+        self.fail_update = fail_update
         self.opts = [opt(f"o{k}", n) for k, n in enumerate(names)]
         self.items = {f"i{k}": s for k, s in enumerate(statuses)}
         self.edits = 0
@@ -45,12 +46,14 @@ class Board:
         fake.on("project", "item-list", out=lambda a, i: json.dumps({"items": [
             {"id": k, "title": k, "status": v, "content": {"number": 1}} for k, v in self.items.items()]}))
         fake.on("api", "graphql", "--input", "-", out=self.graphql)
-        fake.on("project", "item-edit", out=(gh.GhError("boom") if fail_edit else self.edit))
+        fake.on("project", "item-edit", out=(fail_edit if fail_edit else self.edit))
 
     def graphql(self, args, inp):
         q = json.loads(inp)
         if "updateProjectV2Field" in q["query"]:
             self.updates += 1
+            if self.fail_update:
+                raise gh.GhError("update refused")
             new = []
             for o in q["variables"]["input"]["singleSelectOptions"]:
                 self.n += 1
@@ -83,7 +86,7 @@ def test_ensure_skips_update_when_unchanged(fake_gh, tmp_path):
 
 
 def test_ensure_raises_with_restore_hint_when_restore_fails(fake_gh, tmp_path):
-    Board(fake_gh, ["Todo", "In progress", "Done"], ["Done"], fail_edit=True)
+    Board(fake_gh, ["Todo", "In progress", "Done"], ["Done"], fail_edit=gh.GhError("boom"))
     with pytest.raises(status.StatusError, match=r"python scripts/pm.py restore-status .*\.json"):
         status.ensure("octo-owner", 7, tmp_path)
 
@@ -97,3 +100,41 @@ def test_restore_is_idempotent(fake_gh, tmp_path):
     b.opts[1]["name"] = "In Progress"
     assert status.restore(snap) == 2 and b.edits == 2
     assert status.restore(snap) == 0 and b.edits == 2
+
+
+@pytest.mark.parametrize("old", ["In progress", "InProgress"])
+def test_restore_after_failed_update_is_safe_and_idempotent(fake_gh, tmp_path, old):
+    b = Board(fake_gh, ["Todo", old, "Done"], [old, "Done"], fail_update=True)
+    with pytest.raises(status.StatusError, match="restore-status") as e:
+        status.ensure("octo-owner", 7, tmp_path)
+    snap = next(tmp_path.iterdir())
+    assert str(snap) in str(e.value)
+    assert status.restore(snap) == 0 and status.restore(snap) == 0
+    assert b.edits == 0
+    b.items["i0"] = None
+    assert status.restore(snap) == 1 and b.items["i0"] == old
+
+
+def test_case_duplicate_extra_stays_on_the_extra(fake_gh, tmp_path):
+    b = Board(fake_gh, ["Todo", "In Progress", "in progress", "In Review", "Done"],
+              ["in progress", "In Progress"])
+    status.ensure("octo-owner", 7, tmp_path)
+    assert b.items == {"i0": "in progress", "i1": "In Progress"}
+
+
+@pytest.mark.parametrize("exc", [ValueError("x"), json.JSONDecodeError("bad", "", 0), KeyError("id")])
+def test_non_gh_error_after_update_keeps_restore_hint(fake_gh, tmp_path, exc):
+    Board(fake_gh, ["Todo", "In progress", "Done"], ["Done"], fail_edit=exc)
+    with pytest.raises(status.StatusError, match="restore-status") as e:
+        status.ensure("octo-owner", 7, tmp_path)
+    assert str(next(tmp_path.iterdir())) in str(e.value)
+
+
+def test_snapshot_collision_gets_suffix(fake_gh, tmp_path, monkeypatch):
+    monkeypatch.setattr(status.time, "time", lambda: 1000.0)
+    first = tmp_path / "pm-steward-status-7-1000.json"
+    first.write_text("keep")
+    Board(fake_gh, ["Todo", "In progress", "Done"], ["Done"])
+    rep = status.ensure("octo-owner", 7, tmp_path)
+    assert first.read_text() == "keep"
+    assert rep["snapshot"].endswith("pm-steward-status-7-1000-2.json")
