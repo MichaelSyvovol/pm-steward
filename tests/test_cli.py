@@ -22,7 +22,7 @@ def test_parser_registers_all_subcommands():
 
 
 def test_unimplemented_returns_2(capsys):
-    assert pm.main(["move", "3", "--status", "Todo"]) == 2
+    assert pm.main(["restore-status", "snap.json"]) == 2
     assert "not implemented" in capsys.readouterr().err
 
 

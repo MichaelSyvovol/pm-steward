@@ -1,11 +1,12 @@
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from pmlib import privacy  # noqa: E402
+from pmlib import filing, privacy  # noqa: E402
 from pmlib.config import ConfigError  # noqa: E402
 from pmlib.gh import GhError  # noqa: E402
 from pmlib.status import StatusError  # noqa: E402
@@ -33,6 +34,24 @@ def _not_implemented(args):
     return 2
 
 
+def _file(args):
+    data = json.loads(Path(args.issues_json).read_text(encoding="utf-8"))
+    if not isinstance(data, list):
+        raise ValueError("the issues file must hold a JSON list of items")
+    print("\n".join(filing.file_items(repo_root(), data, args.dry_run)))
+    return 0
+
+
+def _move(args):
+    print(filing.move(repo_root(), args.number, args.status))
+    return 0
+
+
+def _add_source(args):
+    print(filing.add_source(repo_root(), args.number, args.source, args.date))
+    return 0
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="pm")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -52,18 +71,18 @@ def build_parser():
     p = sub.add_parser("file")
     p.add_argument("issues_json")
     p.add_argument("--dry-run", action="store_true")
-    p.set_defaults(func=_not_implemented)
+    p.set_defaults(func=_file)
 
     p = sub.add_parser("move")
     p.add_argument("number", type=int)
     p.add_argument("--status", required=True)
-    p.set_defaults(func=_not_implemented)
+    p.set_defaults(func=_move)
 
     p = sub.add_parser("add-source")
     p.add_argument("number", type=int)
     p.add_argument("--source", required=True)
     p.add_argument("--date", required=True)
-    p.set_defaults(func=_not_implemented)
+    p.set_defaults(func=_add_source)
 
     p = sub.add_parser("restore-status")
     p.add_argument("snapshot")
@@ -79,7 +98,7 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (GhError, ConfigError, ValueError, StatusError) as e:
+    except (GhError, ConfigError, ValueError, StatusError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
