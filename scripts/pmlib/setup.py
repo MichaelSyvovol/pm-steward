@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from pmlib import board, config, gh, privacy, standard, status
@@ -49,20 +50,38 @@ def _milestones(repo, titles, out, dry_run):
         out.append(f"created milestone {t}")
 
 
-def _link(owner, number, repo, out):
+def _link(owner, number, repo, out, created):
     try:
         board.link(owner, number, repo)
     except gh.GhError as e:
         if "already" not in str(e).lower():
             raise
         return
-    out.append(f"linked project {number} to {repo}")
+    if created:
+        out.append(f"linked project {number} to {repo}")
+
+
+def _saved_number(root, repo):
+    try:
+        cfg = config.load(root)
+    except config.ConfigError:
+        return None
+    return cfg["project"]["number"] if cfg["repo"] == repo else None
+
+
+def _save(root, cfg, out):
+    path = Path(root) / config.PATH
+    text = json.dumps(cfg, indent=2) + "\n"
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return
+    out.append(f"config saved {config.save(root, cfg)}")
 
 
 def run(root, repo, areas, project, title, security_dir, backlog, partner,
-        backfill_size, dry_run, snapshot_dir):
-    out = []
+        backfill_size, dry_run, snapshot_dir, out=None):
+    out = [] if out is None else out
     owner = repo.split("/")[0]
+    project = project or _saved_number(root, repo)
     _check_scope()
     cfg = config.defaults(repo, owner, project or 1, areas)
     cfg.update(security_dir=security_dir, backlog_file=backlog, brainstorm_partner=partner)
@@ -70,6 +89,7 @@ def run(root, repo, areas, project, title, security_dir, backlog, partner,
     if errs:
         raise ValueError("; ".join(errs))
 
+    created = False
     view = board.view(owner, project) if project else None
     merged = board.merge_readme(view.get("readme"), README_SECTION) if view else None  # fail fast
 
@@ -84,17 +104,22 @@ def run(root, repo, areas, project, title, security_dir, backlog, partner,
             view = board.create(owner, name)
             merged = board.merge_readme(view.get("readme"), README_SECTION)
             out.append(f"created project {view['number']} {name}")
+            created = True
     if view is not None:
         number, pid, url = view["number"], view["id"], view["url"]
         cfg["project"]["number"] = number
+        if not dry_run:
+            _save(root, cfg, out)  # before other board writes, so a retry reuses this project
         if dry_run:
             f = board.field(owner, number, "Status")
             if f is not None:
                 opts = [{**o, "color": "GRAY", "description": ""} for o in f["options"]]
                 out.append(f"status options: {status.plan_options(opts)[1]}")
         else:
-            _link(owner, number, repo, out)
-            out.append(f"status options: {status.ensure(owner, number, snapshot_dir)}")
+            _link(owner, number, repo, out, created)
+            report = status.ensure(owner, number, snapshot_dir)
+            if report["changed"]:
+                out.append(f"status options: {report}")
             size_field = board.ensure_size_field(owner, number)
             if backfill_size:
                 for it in board.items(owner, number):
@@ -119,7 +144,6 @@ def run(root, repo, areas, project, title, security_dir, backlog, partner,
             if not view.get("shortDescription"):
                 board.edit(pid, description=f"Work for {repo}, kept by pm-steward.")
                 out.append("description set")
-            out.append(f"config saved {config.save(root, cfg)}")
         out.append(f'manual: in {url}/workflows, check that "Pull request linked to issue" '
                    "does not move cards past In Review")
     if not privacy.is_ignored(Path(root) / security_dir)[0]:

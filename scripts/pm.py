@@ -34,12 +34,16 @@ def _setup(args):
     repo = args.repo or gh.run_json(["repo", "view", "--json", "nameWithOwner"])["nameWithOwner"]
     d = config.defaults(repo, repo.split("/")[0], 1, [])
     areas = [a.strip() for a in args.areas.split(",") if a.strip()]
-    lines = setup.run(
-        root=repo_root(), repo=repo, areas=areas, project=args.project, title=args.title,
-        security_dir=args.security_dir or d["security_dir"], backlog=args.backlog or d["backlog_file"],
-        partner=args.partner or d["brainstorm_partner"], backfill_size=args.backfill_size,
-        dry_run=args.dry_run, snapshot_dir=Path(tempfile.gettempdir()))
-    print("\n".join(lines))
+    lines = []
+    try:
+        setup.run(
+            root=repo_root(), repo=repo, areas=areas, project=args.project, title=args.title,
+            security_dir=args.security_dir or d["security_dir"], backlog=args.backlog or d["backlog_file"],
+            partner=args.partner or d["brainstorm_partner"], backfill_size=args.backfill_size,
+            dry_run=args.dry_run, snapshot_dir=Path(tempfile.gettempdir()), out=lines)
+    finally:
+        if lines:
+            print("\n".join(lines))
     return 0
 
 

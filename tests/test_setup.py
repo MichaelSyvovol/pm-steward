@@ -190,9 +190,23 @@ def test_setup_rerun_is_idempotent(fake_gh, tmp_path):
     World(fake_gh, exists=False)
     setup.run(**args(tmp_path))
     n = len(fake_gh.calls)
-    out = setup.run(**args(tmp_path, project=7))
+    out = setup.run(**args(tmp_path))
     again = fake_gh.calls[n:]
     assert not [a for a, _ in again if a[:2] in (["label", "create"], ["project", "create"])
                 or "POST" in a]
     assert not [i for a, i in again if a[:2] == ["api", "graphql"] and "updateProjectV2(" in i]
-    assert not any(ln.startswith(("created", "readme", "description")) for ln in out)
+    assert out and all(ln.startswith(("warning:", "manual:")) for ln in out)
+
+
+def test_setup_failure_after_create_keeps_config_and_retry_reuses_project(fake_gh, tmp_path):
+    World(fake_gh, exists=False, link_error=gh.GhError("boom"))
+    lines = []
+    with pytest.raises(gh.GhError, match="boom"):
+        setup.run(**args(tmp_path), out=lines)
+    cfg = json.loads((tmp_path / ".github" / "pm-steward.json").read_text(encoding="utf-8"))
+    assert cfg["project"]["number"] == 7
+    assert any(ln.startswith("created project 7") for ln in lines)
+    World(fake_gh)
+    n = len(fake_gh.calls)
+    setup.run(**args(tmp_path))
+    assert not any(a[:2] == ["project", "create"] for a, _ in fake_gh.calls[n:])

@@ -27,10 +27,21 @@ def test_restore_status_prints_count(monkeypatch, capsys):
     assert capsys.readouterr().out == "restored 3\n"
 
 
+def test_setup_prints_done_lines_before_error(monkeypatch, capsys, tmp_path):
+    def boom(**kw):
+        kw["out"].append("created label x")
+        raise gh.GhError("late")
+    monkeypatch.setattr(pm, "repo_root", lambda: tmp_path)
+    monkeypatch.setattr(pm.setup, "run", boom)
+    assert pm.main(["setup", "--repo", "octo-owner/demo", "--areas", "a"]) == 1
+    cap = capsys.readouterr()
+    assert cap.out == "created label x\n" and cap.err == "error: late\n"
+
+
 def test_setup_maps_args_to_run(monkeypatch, capsys, tmp_path):
     got = {}
     monkeypatch.setattr(pm, "repo_root", lambda: tmp_path)
-    monkeypatch.setattr(pm.setup, "run", lambda **kw: got.update(kw) or ["done"])
+    monkeypatch.setattr(pm.setup, "run", lambda **kw: got.update(kw) or kw["out"].append("done"))
     assert pm.main(["setup", "--repo", "octo-owner/demo", "--areas", "a, b,", "--dry-run"]) == 0
     assert got["areas"] == ["a", "b"] and got["dry_run"] is True and got["project"] is None
     assert got["security_dir"] == "docs/security" and got["backlog"] == "docs/backlog.md"
