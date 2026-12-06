@@ -68,9 +68,14 @@ def workflows(project_id):
 
 def merge_readme(existing, section):
     text = existing or ""
-    s, e = text.find(MARK_START), text.find(MARK_END)
-    if s == -1 or e < s:
+    ns, ne = text.count(MARK_START), text.count(MARK_END)
+    if ns == 0 and ne == 0:
         return f"{text}\n\n{MARK_START}\n{section}\n{MARK_END}"
+    s = text.find(MARK_START)
+    e = text.find(MARK_END, s + 1) if s != -1 else -1
+    if ns != 1 or ne != 1 or e == -1:
+        raise ValueError("the project README has an unmatched or repeated pm-steward marker; "
+                         "fix it in the project settings")
     return f"{text[:s + len(MARK_START)]}\n{section}\n{text[e:]}"
 
 

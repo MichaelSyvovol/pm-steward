@@ -93,3 +93,14 @@ def test_edit_sends_only_given_keys_on_stdin(fake_gh):
     assert json.loads(stdin)["variables"] == {"input": {"projectId": "PVT_x1", "readme": "# secret body"}}
     board.edit("PVT_x1", description="d")
     assert json.loads(fake_gh.calls[1][1])["variables"]["input"] == {"projectId": "PVT_x1", "shortDescription": "d"}
+
+
+@pytest.mark.parametrize("text", [
+    f"a {board.MARK_START} b",
+    f"a {board.MARK_END} b",
+    f"{board.MARK_END}\nx\n{board.MARK_START}",
+    f"{board.MARK_START}\n1\n{board.MARK_END}\n{board.MARK_START}\n2\n{board.MARK_END}",
+])
+def test_merge_readme_refuses_broken_markers(text):
+    with pytest.raises(ValueError, match="unmatched or repeated"):
+        board.merge_readme(text, "new")
