@@ -38,7 +38,12 @@ def _file(args):
     data = json.loads(Path(args.issues_json).read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise ValueError("the issues file must hold a JSON list of items")
-    print("\n".join(filing.file_items(repo_root(), data, args.dry_run)))
+    lines = []
+    try:
+        filing.file_items(repo_root(), data, args.dry_run, out=lines)
+    finally:
+        if lines:
+            print("\n".join(lines))
     return 0
 
 
@@ -95,6 +100,9 @@ def build_parser():
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)

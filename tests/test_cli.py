@@ -80,3 +80,29 @@ def test_graphql_non_object(monkeypatch):
     monkeypatch.setattr(gh, "run_json", lambda *a, **k: [1])
     with pytest.raises(gh.GhError):
         gh.graphql("q")
+
+
+def test_main_writes_utf8_even_on_a_cp1252_stdout(monkeypatch):
+    import io
+    import sys
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252", errors="strict"))
+    monkeypatch.setattr(pm, "_check_private", lambda a: print("a \u2192 \u0431") or 0)
+    assert pm.main(["check-private", "x"]) == 0
+    sys.stdout.flush()
+    assert raw.getvalue().decode("utf-8").strip() == "a \u2192 \u0431"
+
+
+def test_file_prints_finished_lines_before_the_error(monkeypatch, tmp_path, capsys):
+    f = tmp_path / "i.json"
+    f.write_text("[]", encoding="utf-8")
+
+    def boom(root, items, dry, out=None):
+        out.append("#1 u t")
+        raise gh.GhError("late")
+
+    monkeypatch.setattr(pm.filing, "file_items", boom)
+    monkeypatch.setattr(pm, "repo_root", lambda: tmp_path)
+    assert pm.main(["file", str(f)]) == 1
+    cap = capsys.readouterr()
+    assert cap.out == "#1 u t\n" and cap.err == "error: late\n"

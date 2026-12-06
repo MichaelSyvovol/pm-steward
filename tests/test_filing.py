@@ -37,8 +37,9 @@ def board_routes(fake, issues=(), board_items=(), fields=(STATUS, SIZE)):
     fake.on("project", "item-edit", out="")
 
 
-def card(id, number, title, status=None, size=None):
-    d = {"id": id, "title": title, "content": {"type": "Issue", "number": number}}
+def card(id, number, title, status=None, size=None, repo=REPO):
+    d = {"id": id, "title": title,
+         "content": {"type": "Issue", "number": number, "repository": repo}}
     if status:
         d["status"] = status
     if size:
@@ -177,3 +178,43 @@ def test_add_source_unchanged_and_validates(fake_gh, root):
     for src, d in (("nope", "2026-12-01"), ("review", "2026-13-01")):
         with pytest.raises(ValueError):
             filing.add_source(root, 5, src, d)
+
+
+def test_file_closed_exact_match_is_only_skipped(fake_gh, root):
+    board_routes(fake_gh, [dict(issue(5, "Fix the parser"), state="CLOSED")])
+    out = filing.file_items(root, [item()], False)
+    assert out == ["skip (exists): #5 Fix the parser"]
+    assert not calls(fake_gh, "project", "item-add") and not calls(fake_gh, "project", "item-edit")
+    assert "state" in calls(fake_gh, "issue", "list")[0][0][-1]
+
+
+def test_file_partial_lines_survive_a_failure(fake_gh, root):
+    board_routes(fake_gh)
+    made = []
+
+    def create(args, input):
+        if made:
+            raise gh.GhError("boom")
+        made.append(1)
+        return f"https://github.com/{REPO}/issues/12"
+
+    fake_gh.on("issue", "create", out=create)
+    lines = []
+    with pytest.raises(gh.GhError):
+        filing.file_items(root, [item(), item("Other thing entirely")], False, out=lines)
+    assert lines == [f"#12 https://github.com/{REPO}/issues/12 Fix the parser"]
+
+
+def test_file_ignores_cards_of_other_repositories(fake_gh, root):
+    board_routes(fake_gh, [issue(5, "Fix the parser")],
+                 [card("PVTI_x", 5, "x", "Todo", "M", repo="octo-owner/other")])
+    out = filing.file_items(root, [item()], False)
+    assert out[-1] == "complete #5"
+    assert len(calls(fake_gh, "project", "item-add")) == 1
+
+
+def test_move_ignores_cards_of_other_repositories(fake_gh, root):
+    board_routes(fake_gh, board_items=[card("PVTI_x", 5, "x", "Todo", repo="octo-owner/other")])
+    with pytest.raises(ValueError):
+        filing.move(root, 5, "In Review")
+    assert not calls(fake_gh, "project", "item-edit")

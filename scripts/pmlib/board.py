@@ -44,6 +44,7 @@ def items(owner, number):
     data = gh.run_json(["project", "item-list", str(number), "--owner", owner,
                         "--format", "json", "--limit", "1000"])
     return [{"id": i["id"], "number": (i.get("content") or {}).get("number"),
+             "repo": (i.get("content") or {}).get("repository"),
              "title": i.get("title"), "status": i.get("status"), "size": i.get("size")}
             for i in data.get("items", [])]
 

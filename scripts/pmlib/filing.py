@@ -8,7 +8,7 @@ MOVABLE = ("In Progress", "In Review")
 
 def _list_issues(repo):
     return gh.run_json(["issue", "list", "-R", repo, "--state", "all", "--limit", "1000",
-                        "--json", "number,title,url"])
+                        "--json", "number,title,url,state"])
 
 
 def _find(issues, title):
@@ -26,7 +26,9 @@ def _board_fields(owner, number):
     return project, fields["Status"], fields["Size"]
 
 
-def file_items(root, items, dry_run):
+def file_items(root, items, dry_run, out=None):
+    # `out` lets the caller keep the lines finished so far if a later item raises.
+    out = [] if out is None else out
     cfg = config.load(root)
     errs = []
     for n, it in enumerate(items, 1):
@@ -36,8 +38,7 @@ def file_items(root, items, dry_run):
     repo, owner, number = cfg["repo"], cfg["project"]["owner"], cfg["project"]["number"]
     project, f_status, f_size = _board_fields(owner, number)
     issues = _list_issues(repo)
-    cards = {c["number"]: c for c in board.items(owner, number)}
-    out = []
+    cards = {c["number"]: c for c in board.items(owner, number) if c["repo"] == repo}
     for it in items:
         title = it["title"]
         exact = _find(issues, title)
@@ -46,6 +47,8 @@ def file_items(root, items, dry_run):
         if exact:
             out.append(f"skip (exists): #{exact['number']} {exact['title']}")
             out += similar
+            if exact.get("state") == "CLOSED":
+                continue
             c = cards.get(exact["number"])
             need = c is None or c["status"] is None or c["size"] is None
             if need and dry_run:
@@ -91,7 +94,7 @@ def move(root, number, status):
     cfg = config.load(root)
     owner, num = cfg["project"]["owner"], cfg["project"]["number"]
     project, f_status, _ = _board_fields(owner, num)
-    card = next((c for c in board.items(owner, num) if c["number"] == number), None)
+    card = next((c for c in board.items(owner, num) if c["number"] == number and c["repo"] == cfg["repo"]), None)
     if card is None:
         raise ValueError(f"issue #{number} is not on the board")
     board.set_option(project["id"], card["id"], f_status, status)

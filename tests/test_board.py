@@ -16,15 +16,15 @@ def fl(*fields):
 def test_items_uses_limit_1000_and_maps_fields(fake_gh):
     data = {"items": [
         {"id": "PVTI_a", "title": "A", "status": "Todo", "size": "M",
-         "content": {"type": "Issue", "number": 11, "title": "A"}},
+         "content": {"type": "Issue", "number": 11, "title": "A", "repository": "octo-owner/demo"}},
         {"id": "PVTI_b", "title": "Draft", "content": {"type": "DraftIssue", "title": "Draft"}},
     ], "totalCount": 2}
     fake_gh.on("project", "item-list", out=json.dumps(data))
     got = board.items("octo-owner", 7)
     args, _ = fake_gh.calls[0]
     assert ["--limit", "1000"] == args[args.index("--limit"):args.index("--limit") + 2]
-    assert got[0] == {"id": "PVTI_a", "number": 11, "title": "A", "status": "Todo", "size": "M"}
-    assert got[1]["number"] is None and got[1]["status"] is None and got[1]["size"] is None
+    assert got[0] == {"id": "PVTI_a", "number": 11, "repo": "octo-owner/demo", "title": "A", "status": "Todo", "size": "M"}
+    assert got[1]["repo"] is None and got[1]["number"] is None and got[1]["status"] is None and got[1]["size"] is None
 
 
 def test_ensure_size_field_creates_when_missing(fake_gh):
