@@ -218,3 +218,23 @@ def test_move_ignores_cards_of_other_repositories(fake_gh, root):
     with pytest.raises(ValueError):
         filing.move(root, 5, "In Review")
     assert not calls(fake_gh, "project", "item-edit")
+
+
+def test_file_matches_card_repo_case_insensitively(fake_gh, root):
+    board_routes(fake_gh, [issue(5, "Fix the parser")],
+                 [card("PVTI_5", 5, "x", "In Progress", "M", repo="Octo-Owner/Demo")])
+    out = filing.file_items(root, [item()], False)
+    assert out == ["skip (exists): #5 Fix the parser"]
+    assert not calls(fake_gh, "project", "item-add") and not calls(fake_gh, "project", "item-edit")
+
+
+def test_move_matches_card_repo_case_insensitively(fake_gh, root):
+    board_routes(fake_gh, board_items=[card("PVTI_5", 5, "x", "Todo", repo="Octo-Owner/Demo")])
+    assert filing.move(root, 5, "In Review") == "moved #5 to In Review"
+
+
+def test_file_empty_create_output_is_a_gh_error_not_index_error(fake_gh, root):
+    board_routes(fake_gh)
+    fake_gh.on("issue", "create", out="")
+    with pytest.raises(gh.GhError):
+        filing.file_items(root, [item()], False)

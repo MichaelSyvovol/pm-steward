@@ -54,8 +54,8 @@ def _restore_status(args):
 
 def _file(args):
     data = json.loads(Path(args.issues_json).read_text(encoding="utf-8"))
-    if not isinstance(data, list):
-        raise ValueError("the issues file must hold a JSON list of items")
+    if not isinstance(data, list) or not all(isinstance(x, dict) for x in data):
+        raise ValueError("the issues file must hold a JSON list of objects")
     lines = []
     try:
         filing.file_items(repo_root(), data, args.dry_run, out=lines)
@@ -124,7 +124,7 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (GhError, ConfigError, ValueError, StatusError, OSError) as e:
+    except (GhError, ConfigError, ValueError, StatusError, OSError, KeyError, TypeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 

@@ -210,3 +210,46 @@ def test_setup_failure_after_create_keeps_config_and_retry_reuses_project(fake_g
     n = len(fake_gh.calls)
     setup.run(**args(tmp_path))
     assert not any(a[:2] == ["project", "create"] for a, _ in fake_gh.calls[n:])
+
+def test_setup_refuses_when_saved_config_belongs_to_another_repo(fake_gh, tmp_path):
+    from pmlib import config
+    config.save(tmp_path, config.defaults("octo-owner/other", "octo-owner", 3, ["core"]))
+    with pytest.raises(ValueError, match="checkout"):
+        setup.run(**args(tmp_path))
+    assert fake_gh.calls == []
+
+
+def test_setup_saved_config_repo_match_is_case_insensitive(fake_gh, tmp_path):
+    from pmlib import config
+    config.save(tmp_path, config.defaults("Octo-Owner/Demo", "octo-owner", 7, ["core"]))
+    World(fake_gh)
+    setup.run(**args(tmp_path))
+    assert not any(a[:2] == ["project", "create"] for a, _ in fake_gh.calls)
+
+
+def test_setup_backfill_matches_card_repo_case_insensitively(fake_gh, tmp_path):
+    w = World(fake_gh, items=[{"id": "i1", "number": 1, "repo": "Octo-Owner/Demo"}],
+              bodies={1: "## Size\n\nL\n"})
+    out = setup.run(**args(tmp_path, project=7, backfill_size=True))
+    assert "size set #1 L" in out and w.items[0]["size"] == "sL"
+
+
+def test_setup_missing_readme_key_fails_before_any_mutation(fake_gh, tmp_path):
+    World(fake_gh)
+    fake_gh.on("project", "view", out=json.dumps({"id": "PVT_1", "number": 7, "url": URL}))
+    with pytest.raises(ValueError, match="readme"):
+        setup.run(**args(tmp_path, project=7))
+    assert mutating(fake_gh) == []
+
+
+def test_setup_empty_readme_is_merged(fake_gh, tmp_path):
+    w = World(fake_gh, readme="")
+    setup.run(**args(tmp_path, project=7))
+    assert "pm-steward:start" in w.readme
+
+
+def test_setup_label_match_is_case_insensitive(fake_gh, tmp_path):
+    World(fake_gh, labels=["Bug", "p1"])
+    setup.run(**args(tmp_path, project=7))
+    created = [a[2] for a, _ in fake_gh.calls if a[:2] == ["label", "create"]]
+    assert "bug" not in created and "P1" not in created and "enhancement" in created

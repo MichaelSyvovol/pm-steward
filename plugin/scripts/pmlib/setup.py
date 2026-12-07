@@ -27,9 +27,9 @@ def _check_scope():
 
 def _labels(repo, areas, out, dry_run):
     wanted = {**TYPE_LABELS, **{f"area:{a}": AREA_COLOR for a in areas}, **PRIORITY_LABELS}
-    have = {x["name"] for x in gh.run_json(["label", "list", "-R", repo, "--limit", "1000", "--json", "name"])}
+    have = {x["name"].casefold() for x in gh.run_json(["label", "list", "-R", repo, "--limit", "1000", "--json", "name"])}
     for name, color in wanted.items():
-        if name in have:
+        if name.casefold() in have:
             continue
         if dry_run:
             out.append(f"would create label {name}")
@@ -66,7 +66,10 @@ def _saved_number(root, repo):
         cfg = config.load(root)
     except config.ConfigError:
         return None
-    return cfg["project"]["number"] if cfg["repo"] == repo else None
+    if cfg["repo"].casefold() != repo.casefold():
+        raise ValueError(f"the saved config is for {cfg['repo']}, not {repo}: "
+                         "run setup from the target repository's checkout")
+    return cfg["project"]["number"]
 
 
 def _save(root, cfg, out):
@@ -81,7 +84,8 @@ def run(root, repo, areas, project, title, security_dir, backlog, partner,
         backfill_size, dry_run, snapshot_dir, out=None):
     out = [] if out is None else out
     owner = repo.split("/")[0]
-    project = project or _saved_number(root, repo)
+    saved = _saved_number(root, repo)
+    project = project or saved
     _check_scope()
     cfg = config.defaults(repo, owner, project or 1, areas)
     cfg.update(security_dir=security_dir, backlog_file=backlog, brainstorm_partner=partner)
@@ -91,7 +95,9 @@ def run(root, repo, areas, project, title, security_dir, backlog, partner,
 
     created = False
     view = board.view(owner, project) if project else None
-    merged = board.merge_readme(view.get("readme"), README_SECTION) if view else None  # fail fast
+    if view is not None and "readme" not in view:
+        raise ValueError("the project view has no readme field; refusing to overwrite the README")
+    merged = board.merge_readme(view["readme"], README_SECTION) if view else None  # fail fast
 
     _labels(repo, areas, out, dry_run)
     _milestones(repo, cfg["milestones"], out, dry_run)
@@ -123,7 +129,7 @@ def run(root, repo, areas, project, title, security_dir, backlog, partner,
             size_field = board.ensure_size_field(owner, number)
             if backfill_size:
                 for it in board.items(owner, number):
-                    if it["size"] is not None or not it["number"] or it["repo"] != repo:
+                    if it["size"] is not None or not it["number"] or (it["repo"] or "").casefold() != repo.casefold():
                         continue
                     body = gh.run_json(["issue", "view", str(it["number"]), "-R", repo,
                                         "--json", "body"]).get("body") or ""

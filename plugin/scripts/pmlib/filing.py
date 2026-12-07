@@ -38,7 +38,7 @@ def file_items(root, items, dry_run, out=None):
     repo, owner, number = cfg["repo"], cfg["project"]["owner"], cfg["project"]["number"]
     project, f_status, f_size = _board_fields(owner, number)
     issues = _list_issues(repo)
-    cards = {c["number"]: c for c in board.items(owner, number) if c["repo"] == repo}
+    cards = {c["number"]: c for c in board.items(owner, number) if (c["repo"] or "").casefold() == repo.casefold()}
     for it in items:
         title = it["title"]
         exact = _find(issues, title)
@@ -71,7 +71,7 @@ def file_items(root, items, dry_run, out=None):
         for label in labels:
             args += ["--label", label]
         try:
-            url = gh.run(args, input=standard.render_body(it)).splitlines()[-1].strip()
+            url = (gh.run(args, input=standard.render_body(it)).splitlines() or [""])[-1].strip()
             m = re.search(r"/issues/(\d+)$", url)
             if not m:
                 raise gh.GhError("could not read the new issue number from gh output")
@@ -94,7 +94,7 @@ def move(root, number, status):
     cfg = config.load(root)
     owner, num = cfg["project"]["owner"], cfg["project"]["number"]
     project, f_status, _ = _board_fields(owner, num)
-    card = next((c for c in board.items(owner, num) if c["number"] == number and c["repo"] == cfg["repo"]), None)
+    card = next((c for c in board.items(owner, num) if c["number"] == number and (c["repo"] or "").casefold() == cfg["repo"].casefold()), None)
     if card is None:
         raise ValueError(f"issue #{number} is not on the board")
     board.set_option(project["id"], card["id"], f_status, status)

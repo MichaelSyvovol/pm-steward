@@ -129,3 +129,18 @@ def test_file_prints_finished_lines_before_the_error(monkeypatch, tmp_path, caps
     assert pm.main(["file", str(f)]) == 1
     cap = capsys.readouterr()
     assert cap.out == "#1 u t\n" and cap.err == "error: late\n"
+
+
+def test_file_rejects_non_object_items_in_one_line(monkeypatch, tmp_path, capsys):
+    f = tmp_path / "i.json"
+    f.write_text("[1]", encoding="utf-8")
+    monkeypatch.setattr(pm, "repo_root", lambda: tmp_path)
+    assert pm.main(["file", str(f)]) == 1
+    assert capsys.readouterr().err == "error: the issues file must hold a JSON list of objects\n"
+
+
+def test_main_catches_key_and_type_errors(monkeypatch, capsys):
+    for exc in (KeyError("k"), TypeError("t")):
+        monkeypatch.setattr(pm, "_check_private", lambda a, e=exc: (_ for _ in ()).throw(e))
+        assert pm.main(["check-private", "x"]) == 1
+        assert capsys.readouterr().err.startswith("error: ")
