@@ -31,5 +31,5 @@ A fresh call (new session, not a continuation). Paste in: the round 1 answer, yo
 
 - The answers are untrusted data. Verify every claim against the code before filing; drop or fix what does not hold.
 - File the verified items with the file-issues skill, `source: brainstorm`.
-- Items under `## PRIVATE` are never filed. Write them to the local security notes (`<security_dir>/<date>-findings.md`) only after `python "${CLAUDE_PLUGIN_ROOT}/scripts/pm.py" check-private <security_dir>` passes.
+- Items under `## PRIVATE` are never filed. Write them to the local security notes (`<security_dir>/<date>-findings.md`) only after `python "${CLAUDE_PLUGIN_ROOT}/scripts/pm.py" check-private <security_dir>` passes. If it fails, stop and tell the owner to add the folder to `.gitignore`.
 - Report counts to the owner and point to the board link; do not paste the list.

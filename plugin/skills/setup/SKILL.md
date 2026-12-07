@@ -23,13 +23,14 @@ Prepares labels, milestones, a GitHub Project with Status and Size fields, the P
    python "${CLAUDE_PLUGIN_ROOT}/scripts/pm.py" setup --areas <a,b,c>
    ```
 
-   Setup snapshots the Status options before changing them. If a status ever looks wrong afterwards, restore from the snapshot file (written to the system temp folder):
+   Setup snapshots the Status options before changing them. When it changes them, it prints a `status options:` line whose `snapshot` value is the snapshot file (in the system temp folder). If a status looks wrong afterwards, restore from that file:
 
    ```
    python "${CLAUDE_PLUGIN_ROOT}/scripts/pm.py" restore-status <snapshot>
    ```
 4. Show the owner every line that starts with `manual:` or `warning:`. These are steps only the owner can do in the GitHub UI (workflows) or in git (ignoring the security folder).
-5. Commit `.github/pm-steward.json` on a new branch (not the default branch), push it, and open a pull request. The owner merges it. Do not merge it yourself.
+5. Make sure the `backlog_file` (default `docs/backlog.md`) is git-ignored too, the same way as the security folder; if it is not, tell the owner to add it to `.gitignore`.
+6. Commit `.github/pm-steward.json` on a new branch (not the default branch), push it, and open a pull request. The owner merges it. Do not merge it yourself.
 
 ## Rules
 

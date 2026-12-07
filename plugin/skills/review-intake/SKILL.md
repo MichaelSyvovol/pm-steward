@@ -13,7 +13,7 @@ description: Use when the owner hands over a code review, audit or list of findi
 4. Sort the results:
    - Verified and not security: build an issue with `source: review` and file it with the file-issues skill. Fix PRs for these use neutral wording.
    - Refuted: drop.
-   - Unverifiable: append to `<security_dir>/../review-notes.md` (the folder above the security folder, for example `docs/review-notes.md`) with the finding and the check that would settle it. Before writing, the folder must be git-ignored:
+   - Unverifiable: append to `<security_dir>/review-notes.md` (inside the security folder, for example `docs/security/review-notes.md`) with the finding and the check that would settle it. Before writing, the folder must be git-ignored:
 
      ```
      python "${CLAUDE_PLUGIN_ROOT}/scripts/pm.py" check-private <security_dir>

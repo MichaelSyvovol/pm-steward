@@ -53,7 +53,7 @@ Config keys in `.github/pm-steward.json`: `repo`, `project` (`owner`, `number`),
 
 ## What stays local
 
-Security findings, unverified review notes, the backlog file, and specs, plans and research. These live in git-ignored folders and are never committed, pushed or attached to PRs.
+Security findings and unverified review notes (both inside the security folder, `review-notes.md` next to the dated findings files), the backlog file, and specs, plans and research. These live in git-ignored folders and are never committed, pushed or attached to PRs.
 
 ## Development
 
