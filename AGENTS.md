@@ -2,7 +2,8 @@
 
 pm-steward: a Claude Code plugin that turns work into well-formed GitHub issues and keeps a GitHub Projects board in order.
 
-- Python only, standard library only. Run scripts as `python scripts/<name>.py`. Tests: `python -m pytest tests -q` from the repo root.
+- Python only, standard library only. Run scripts as `python plugin/scripts/<name>.py`. Tests: `python -m pytest tests -q` from the repo root.
+- Layout: the plugin runtime (manifest, scripts, skills, agents, hooks) lives in `plugin/`; the root marketplace points at it with `"source": "./plugin"`. CI, tests, docs and release tooling stay at the root.
 - A new dependency or another language needs the owner's approval first.
 - Everything agent-facing is written in English.
 - Write all methodology in our own words and structure. Never cite, name or copy third-party project-management standards or books.

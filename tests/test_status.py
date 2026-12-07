@@ -87,7 +87,7 @@ def test_ensure_skips_update_when_unchanged(fake_gh, tmp_path):
 
 def test_ensure_raises_with_restore_hint_when_restore_fails(fake_gh, tmp_path):
     Board(fake_gh, ["Todo", "In progress", "Done"], ["Done"], fail_edit=gh.GhError("boom"))
-    with pytest.raises(status.StatusError, match=r"python scripts/pm.py restore-status .*\.json"):
+    with pytest.raises(status.StatusError, match=r'pm\.py" restore-status ".*\.json"'):
         status.ensure("octo-owner", 7, tmp_path)
 
 

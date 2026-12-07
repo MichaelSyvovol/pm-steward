@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "pm-steward",
-      "source": "./",
+      "source": "./plugin",
       "description": "Keeps a repository's work in order on GitHub: one issue standard, labels, milestones and a Projects board. Files issues; never merges, closes or moves a card to Done."
     }
   ]

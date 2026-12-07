@@ -63,7 +63,7 @@ def _status_field(owner, number):
 
 
 def _hint(snapshot):
-    return f"python scripts/pm.py restore-status {snapshot}"
+    return f'python "{Path(__file__).resolve().parent.parent / "pm.py"}" restore-status "{snapshot}"'
 
 
 def _restore_items(project_id, field, wanted, items):
