@@ -24,5 +24,5 @@ description: Use when the owner asks to work on, implement or fix a GitHub issue
 
 - Never set Done. GitHub sets it when the issue closes.
 - Never merge the PR. The owner merges.
-- If `move` fails with `issue #N is not on the board`, the issue is not on the Project. Add it to the board first (file it through the file-issues skill, or ask the owner to add it), then move it.
+- If `move` fails with `issue #N is not on the board`, the issue is not on the Project. Add the existing issue to the board first with `gh project item-add <project number> --owner <owner> --url <issue URL>` (do not file it again: that creates a duplicate), then move it.
 - Only `In Progress` and `In Review` are accepted by `move`.
