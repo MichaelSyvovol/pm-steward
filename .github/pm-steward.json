@@ -1,0 +1,22 @@
+{
+  "repo": "MichaelSyvovol/pm-steward",
+  "project": {
+    "owner": "MichaelSyvovol",
+    "number": 3
+  },
+  "areas": [
+    "setup",
+    "filing",
+    "intake",
+    "board",
+    "docs"
+  ],
+  "milestones": [
+    "Release polish",
+    "Features",
+    "Later"
+  ],
+  "security_dir": "docs/security",
+  "backlog_file": "docs/backlog.md",
+  "brainstorm_partner": "codex"
+}

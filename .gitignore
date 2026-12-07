@@ -6,5 +6,8 @@ docs/research/
 # PM source material is licensed for personal use only
 sources/
 *.pdf
+# pm-steward private notes: security findings, unverified review notes, backlog
+docs/security/
+docs/backlog.md
 __pycache__/
 .superpowers/
