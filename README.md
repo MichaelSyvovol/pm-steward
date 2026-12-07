@@ -1,5 +1,7 @@
 # pm-steward
 
+![pm-steward banner](assets/github-social-preview.jpg)
+
 A Claude Code plugin that keeps a repository's work in order on GitHub: one issue standard, labels, milestones and a GitHub Projects board, filled from code reviews, brainstorms, a local backlog and the owner's requests.
 
 It ships five skills (`setup`, `file-issues`, `review-intake`, `idea-rounds`, `work-issue`) and one stdlib-only Python CLI over `gh` for the deterministic work: validating and filing issues, moving cards, checking that private folders are git-ignored.
