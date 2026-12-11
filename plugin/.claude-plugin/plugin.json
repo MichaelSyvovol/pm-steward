@@ -1,5 +1,6 @@
 {
   "name": "pm-steward",
+  "version": "0.1.0",
   "description": "Keeps a repository's work in order on GitHub: one issue standard, labels, milestones and a Projects board. Files issues; never merges, closes or moves a card to Done.",
   "license": "MIT",
   "author": {
