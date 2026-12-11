@@ -1,0 +1,20 @@
+{
+  "release-type": "simple",
+  "bump-minor-pre-major": true,
+  "packages": {
+    ".": {
+      "package-name": "pm-steward",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "plugin/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
+      ],
+      "include-component-in-tag": true,
+      "component": "pm-steward",
+      "tag-separator": "--",
+      "release-as": "0.1.0"
+    }
+  }
+}
