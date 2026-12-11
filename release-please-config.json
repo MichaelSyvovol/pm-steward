@@ -13,8 +13,7 @@
       ],
       "include-component-in-tag": true,
       "component": "pm-steward",
-      "tag-separator": "--",
-      "release-as": "0.1.0"
+      "tag-separator": "--"
     }
   }
 }
